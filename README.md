@@ -55,6 +55,26 @@ It started as a field study project auditing equipment-tracking gaps at a broadc
 
 ### Setup Instructions
 
+**Option A — automated (fastest):**
+
+`setup_windows.bat` (Windows) and `setup_linux.sh` (Linux/Mac) handle everything below in one step: create the virtual environment, generate a `.env` with a random secret key, install dependencies, run migrations, and seed demo accounts (`admin`/`admin123`, `tech`/`tech123`).
+
+```bash
+git clone https://github.com/Dice-wrld/custody.git
+cd custody
+
+# Windows
+setup_windows.bat
+
+# Linux/Mac
+chmod +x setup_linux.sh
+./setup_linux.sh
+```
+
+Then skip to step 7 below to start the server.
+
+**Option B — manual (more control, e.g. custom superuser credentials):**
+
 1. **Clone the repository:**
    ```bash
    git clone https://github.com/Dice-wrld/custody.git
@@ -91,9 +111,13 @@ It started as a field study project auditing equipment-tracking gaps at a broadc
    python manage.py migrate
    ```
 
-6. **Create superuser:**
+6. **Create an account** — either a custom superuser:
    ```bash
    python manage.py createsuperuser
+   ```
+   or the same demo accounts Option A creates:
+   ```bash
+   python create_demo_data.py
    ```
 
 7. **Run development server:**
