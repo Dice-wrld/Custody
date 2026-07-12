@@ -1,0 +1,78 @@
+{% extends 'asset_management/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="text-primary mb-4">
+        <i class="bi bi-wifi me-2"></i>Network Scanner
+    </h2>
+    
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-gear me-2"></i>Scan Configuration
+                </div>
+                <div class="card-body">
+                    <form method="post" id="scan-form">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Subnet</label>
+                            <input type="text" name="subnet" class="form-control" value="{{ form.subnet.value|default:'192.168.1.0/24' }}" placeholder="192.168.1.0/24">
+                            <div class="form-text">Enter network in CIDR notation (e.g., 192.168.1.0/24)</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Timeout (seconds)</label>
+                            <input type="number" name="timeout" class="form-control" value="{{ form.timeout.value|default:1 }}" min="1" max="10">
+                            <div class="form-text">Scan timeout per host</div>
+                        </div>
+                        {% if form.errors %}
+                        <div class="alert alert-danger">{{ form.errors }}</div>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search me-2"></i>Start Scan
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-secondary text-white">
+                    <i class="bi bi-list-ul me-2"></i>Scan Results
+                </div>
+                <div class="card-body">
+                    {% if scan_results is not None %}
+                        {% if scan_results %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>IP Address</th>
+                                        <th>MAC Address</th>
+                                        <th>Hostname</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for result in scan_results %}
+                                    <tr>
+                                        <td>{{ result.ip_address }}</td>
+                                        <td>{{ result.mac_address|default:"—" }}</td>
+                                        <td>{{ result.hostname|default:"—" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted mb-0">No devices found on the specified subnet.</p>
+                        {% endif %}
+                    {% else %}
+                        <p class="text-muted mb-0">Run a scan to see results here.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
