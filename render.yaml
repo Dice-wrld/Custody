@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput"
-    startCommand: "python manage.py migrate --noinput && gunicorn custody.wsgi:application"
+    startCommand: "python manage.py migrate --noinput && python create_demo_data.py && gunicorn custody.wsgi:application"
     envVars:
       - key: DJANGO_SECRET_KEY
         generateValue: true
