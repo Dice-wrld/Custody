@@ -37,6 +37,12 @@ DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() == 'true'
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',')
 ALLOWED_HOSTS = [h.strip() for h in ALLOWED_HOSTS if h.strip()]
 
+# Render injects the actual assigned subdomain at deploy time - pick it up
+# automatically instead of hardcoding a guessed hostname in render.yaml.
+_render_hostname = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if _render_hostname and _render_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_hostname)
+
 # Application definition
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -59,6 +65,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -95,8 +102,17 @@ DATABASES = {
     }
 }
 
-# Allow overriding database settings via environment variables for production
-if os.environ.get('POSTGRES_DB'):
+# Render (and most PaaS hosts) provide a single DATABASE_URL connection
+# string rather than separate POSTGRES_* vars. Prefer that if present;
+# fall back to POSTGRES_* (used by docker-compose) for local/self-hosted setups.
+if os.environ.get('DATABASE_URL'):
+    import dj_database_url
+    DATABASES['default'] = dj_database_url.parse(
+        os.environ.get('DATABASE_URL'),
+        conn_max_age=600,
+        ssl_require=os.environ.get('DATABASE_SSL_REQUIRE', 'True') == 'True',
+    )
+elif os.environ.get('POSTGRES_DB'):
     DATABASES['default'] = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': os.environ.get('POSTGRES_DB'),
@@ -131,6 +147,23 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+# CompressedManifestStaticFilesStorage requires collectstatic to have run
+# (it reads a generated manifest file) and hard-fails on any {% static %}
+# reference otherwise - fine for production, where the build step always
+# runs collectstatic first, but breaks local dev/tests/CI if left on
+# unconditionally. Only enable it when DEBUG is off.
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": (
+            "whitenoise.storage.CompressedManifestStaticFilesStorage"
+            if not DEBUG else
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+        ),
+    },
+}
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
